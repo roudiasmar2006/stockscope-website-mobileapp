@@ -20,11 +20,13 @@ class _StockDetailScreenState extends State<StockDetailScreen> {
   String _name = '';
   String _exchange = '';
 
-  final List<String> _currencies = ['USD', 'EUR', 'GBP'];
+  final List<String> _currencies = ['USD', 'EUR', 'GBP', 'JPY', 'CHF'];
   final Map<String, double> _currencyRates = {
     'USD': 1.0,
     'EUR': 0.92,
     'GBP': 0.79,
+    'JPY': 156.0,
+    'CHF': 0.89,
   };
 
   final List<Map<String, dynamic>> _timeRanges = [
@@ -84,6 +86,8 @@ class _StockDetailScreenState extends State<StockDetailScreen> {
     switch (_selectedCurrency) {
       case 'EUR': return 'EUR ';
       case 'GBP': return 'GBP ';
+      case 'JPY': return 'JPY ';
+      case 'CHF': return 'CHF ';
       default: return 'USD ';
     }
   }
@@ -213,7 +217,9 @@ class _StockDetailScreenState extends State<StockDetailScreen> {
                           fontSize: 16,
                           fontWeight: FontWeight.bold)),
                   const SizedBox(height: 10),
-                  Row(
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
                     children: _currencies.map((c) {
                       final sel = _selectedCurrency == c;
                       return GestureDetector(
@@ -242,6 +248,7 @@ class _StockDetailScreenState extends State<StockDetailScreen> {
                         ),
                       );
                     }).toList(),
+                    ),
                   ),
 
                   const SizedBox(height: 20),
@@ -482,6 +489,7 @@ class _StockDetailScreenState extends State<StockDetailScreen> {
     );
   }
 }
+
 
 
 
