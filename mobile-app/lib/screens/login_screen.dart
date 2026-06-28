@@ -1,4 +1,7 @@
 ﻿import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
+import '../services/auth_store.dart';
+import '../main.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -8,13 +11,29 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
+  final AuthStore _auth = AuthStore.instance;
   bool _isLogin = true;
   bool _obscurePassword = true;
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _nameController = TextEditingController();
 
-  static final Map<String, String> _registeredUsers = {};
+  @override
+  void initState() {
+    super.initState();
+    _askLocation();
+  }
+
+  Future<void> _askLocation() async {
+    try {
+      bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!serviceEnabled) return;
+      LocationPermission permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        await Geolocator.requestPermission();
+      }
+    } catch (_) {}
+  }
 
   @override
   void dispose() {
@@ -32,12 +51,13 @@ class _LoginScreenState extends State<LoginScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor: isError ? const Color(0xFFFF5C5C) : const Color(0xFF2ECC71),
+        backgroundColor:
+            isError ? const Color(0xFFFF5C5C) : const Color(0xFF2ECC71),
       ),
     );
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     final email = _emailController.text.trim();
     final password = _passwordController.text.trim();
     final name = _nameController.text.trim();
@@ -60,25 +80,35 @@ class _LoginScreenState extends State<LoginScreen> {
     }
 
     if (_isLogin) {
-      if (!_registeredUsers.containsKey(email)) {
-        _showSnackbar('No account found. Please register first.', isError: true);
+      final valid = await _auth.validateLogin(email, password);
+      if (!valid) {
+        final exists = await _auth.emailExists(email);
+        if (!exists) {
+          _showSnackbar('No account found. Please register first.',
+              isError: true);
+        } else {
+          _showSnackbar('Incorrect password. Please try again.',
+              isError: true);
+        }
         return;
       }
-      if (_registeredUsers[email] != password) {
-        _showSnackbar('Incorrect password. Please try again.', isError: true);
-        return;
-      }
+      await _auth.setLoggedIn(email);
+      if (!mounted) return;
       _showSnackbar('Welcome back! Logged in successfully.');
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(builder: (_) => const MainShell()),
+      );
     } else {
       if (name.isEmpty) {
         _showSnackbar('Please enter your full name.', isError: true);
         return;
       }
-      if (_registeredUsers.containsKey(email)) {
-        _showSnackbar('An account with this email already exists.', isError: true);
+      final ok = await _auth.register(email, password, name);
+      if (!ok) {
+        _showSnackbar('An account with this email already exists.',
+            isError: true);
         return;
       }
-      _registeredUsers[email] = password;
       _showSnackbar('Account created! You can now log in.');
       setState(() => _isLogin = true);
     }
@@ -123,8 +153,6 @@ class _LoginScreenState extends State<LoginScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const SizedBox(height: 20),
-
-            // Logo
             Center(
               child: Column(
                 children: [
@@ -152,17 +180,13 @@ class _LoginScreenState extends State<LoginScreen> {
                           fontSize: 24,
                           fontWeight: FontWeight.bold)),
                   const SizedBox(height: 4),
-                  Text(
-                    _isLogin ? 'Welcome back!' : 'Create your account',
-                    style: const TextStyle(color: Color(0xFFAAB6C8), fontSize: 14),
-                  ),
+                  Text(_isLogin ? 'Welcome back!' : 'Create your account',
+                      style: const TextStyle(
+                          color: Color(0xFFAAB6C8), fontSize: 14)),
                 ],
               ),
             ),
-
             const SizedBox(height: 36),
-
-            // Toggle
             Container(
               decoration: BoxDecoration(
                 color: const Color(0xFF142238),
@@ -177,7 +201,9 @@ class _LoginScreenState extends State<LoginScreen> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         decoration: BoxDecoration(
-                          color: _isLogin ? const Color(0xFF4CC9F0) : Colors.transparent,
+                          color: _isLogin
+                              ? const Color(0xFF4CC9F0)
+                              : Colors.transparent,
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Text('Login',
@@ -196,7 +222,9 @@ class _LoginScreenState extends State<LoginScreen> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         decoration: BoxDecoration(
-                          color: !_isLogin ? const Color(0xFF4CC9F0) : Colors.transparent,
+                          color: !_isLogin
+                              ? const Color(0xFF4CC9F0)
+                              : Colors.transparent,
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Text('Register',
@@ -212,10 +240,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 ],
               ),
             ),
-
             const SizedBox(height: 24),
-
-            // Name field (register only)
             if (!_isLogin) ...[
               const Text('Full Name',
                   style: TextStyle(color: Color(0xFFAAB6C8), fontSize: 13)),
@@ -223,26 +248,10 @@ class _LoginScreenState extends State<LoginScreen> {
               TextField(
                 controller: _nameController,
                 style: const TextStyle(color: Color(0xFFF8FAFC)),
-                decoration: InputDecoration(
-                  hintText: 'Enter your name',
-                  hintStyle: const TextStyle(color: Color(0xFFAAB6C8)),
-                  prefixIcon: const Icon(Icons.person, color: Color(0xFFAAB6C8)),
-                  filled: true,
-                  fillColor: const Color(0xFF142238),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: BorderSide(color: Colors.white.withOpacity(0.12)),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                    borderSide: const BorderSide(color: Color(0xFF4CC9F0)),
-                  ),
-                ),
+                decoration: _inputDecoration('Enter your name', Icons.person),
               ),
               const SizedBox(height: 16),
             ],
-
-            // Email
             const Text('Email',
                 style: TextStyle(color: Color(0xFFAAB6C8), fontSize: 13)),
             const SizedBox(height: 6),
@@ -250,26 +259,9 @@ class _LoginScreenState extends State<LoginScreen> {
               controller: _emailController,
               keyboardType: TextInputType.emailAddress,
               style: const TextStyle(color: Color(0xFFF8FAFC)),
-              decoration: InputDecoration(
-                hintText: 'Enter your email',
-                hintStyle: const TextStyle(color: Color(0xFFAAB6C8)),
-                prefixIcon: const Icon(Icons.email, color: Color(0xFFAAB6C8)),
-                filled: true,
-                fillColor: const Color(0xFF142238),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  borderSide: BorderSide(color: Colors.white.withOpacity(0.12)),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  borderSide: const BorderSide(color: Color(0xFF4CC9F0)),
-                ),
-              ),
+              decoration: _inputDecoration('Enter your email', Icons.email),
             ),
-
             const SizedBox(height: 16),
-
-            // Password
             const Text('Password',
                 style: TextStyle(color: Color(0xFFAAB6C8), fontSize: 13)),
             const SizedBox(height: 6),
@@ -277,33 +269,21 @@ class _LoginScreenState extends State<LoginScreen> {
               controller: _passwordController,
               obscureText: _obscurePassword,
               style: const TextStyle(color: Color(0xFFF8FAFC)),
-              decoration: InputDecoration(
-                hintText: 'Minimum 6 characters',
-                hintStyle: const TextStyle(color: Color(0xFFAAB6C8)),
-                prefixIcon: const Icon(Icons.lock, color: Color(0xFFAAB6C8)),
+              decoration: _inputDecoration('Minimum 6 characters', Icons.lock)
+                  .copyWith(
                 suffixIcon: IconButton(
                   icon: Icon(
-                    _obscurePassword ? Icons.visibility_off : Icons.visibility,
+                    _obscurePassword
+                        ? Icons.visibility_off
+                        : Icons.visibility,
                     color: const Color(0xFFAAB6C8),
                   ),
-                  onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
-                ),
-                filled: true,
-                fillColor: const Color(0xFF142238),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  borderSide: BorderSide(color: Colors.white.withOpacity(0.12)),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
-                  borderSide: const BorderSide(color: Color(0xFF4CC9F0)),
+                  onPressed: () =>
+                      setState(() => _obscurePassword = !_obscurePassword),
                 ),
               ),
             ),
-
             const SizedBox(height: 28),
-
-            // Submit button
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
@@ -315,15 +295,12 @@ class _LoginScreenState extends State<LoginScreen> {
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10)),
                 ),
-                child: Text(
-                  _isLogin ? 'Login' : 'Create Account',
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-                ),
+                child: Text(_isLogin ? 'Login' : 'Create Account',
+                    style: const TextStyle(
+                        fontWeight: FontWeight.bold, fontSize: 16)),
               ),
             ),
-
             const SizedBox(height: 16),
-
             Center(
               child: GestureDetector(
                 onTap: () => setState(() => _isLogin = !_isLogin),
@@ -337,6 +314,24 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  InputDecoration _inputDecoration(String hint, IconData icon) {
+    return InputDecoration(
+      hintText: hint,
+      hintStyle: const TextStyle(color: Color(0xFFAAB6C8)),
+      prefixIcon: Icon(icon, color: const Color(0xFFAAB6C8)),
+      filled: true,
+      fillColor: const Color(0xFF142238),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: BorderSide(color: Colors.white.withOpacity(0.12)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: const BorderSide(color: Color(0xFF4CC9F0)),
       ),
     );
   }

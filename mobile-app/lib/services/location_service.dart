@@ -2,7 +2,6 @@
 import 'package:geocoding/geocoding.dart';
 
 class LocationService {
-  // Countries available in the app catalog (for manual selection fallback)
   static const List<String> supportedCountries = [
     'United States',
     'Germany',
@@ -17,34 +16,52 @@ class LocationService {
   List<String> get supportedCountriesList => supportedCountries;
 
   Future<String> getCountry() async {
+    // Fully guarded so Google Play services errors never crash the app
     try {
-      bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      bool serviceEnabled = false;
+      try {
+        serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      } catch (_) {
+        return 'Germany';
+      }
       if (!serviceEnabled) return 'Germany';
 
-      LocationPermission permission = await Geolocator.checkPermission();
-      if (permission == LocationPermission.denied) {
-        permission = await Geolocator.requestPermission();
-        if (permission == LocationPermission.denied) return 'Germany';
+      LocationPermission permission;
+      try {
+        permission = await Geolocator.checkPermission();
+        if (permission == LocationPermission.denied) {
+          permission = await Geolocator.requestPermission();
+        }
+      } catch (_) {
+        return 'Germany';
       }
-      if (permission == LocationPermission.deniedForever) return 'Germany';
 
-      Position position = await Geolocator.getCurrentPosition(
-        desiredAccuracy: LocationAccuracy.low,
-      ).timeout(const Duration(seconds: 8));
-
-      List<Placemark> placemarks = await placemarkFromCoordinates(
-        position.latitude,
-        position.longitude,
-      );
-
-      final detected = placemarks.first.country ?? 'Germany';
-
-      // Map detected country to a supported one, else default to Germany
-      if (supportedCountries.contains(detected)) {
-        return detected;
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) {
+        return 'Germany';
       }
-      return 'Germany';
-    } catch (e) {
+
+      Position position;
+      try {
+        position = await Geolocator.getCurrentPosition(
+          desiredAccuracy: LocationAccuracy.high,
+        ).timeout(const Duration(seconds: 8));
+      } catch (_) {
+        return 'Germany';
+      }
+
+      try {
+        List<Placemark> placemarks = await placemarkFromCoordinates(
+          position.latitude,
+          position.longitude,
+        );
+        final detected = placemarks.first.country ?? 'Germany';
+        if (supportedCountries.contains(detected)) return detected;
+        return 'Germany';
+      } catch (_) {
+        return 'Germany';
+      }
+    } catch (_) {
       return 'Germany';
     }
   }

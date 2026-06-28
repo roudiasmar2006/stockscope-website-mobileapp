@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../services/stock_service.dart';
@@ -52,27 +52,31 @@ class _StockDetailScreenState extends State<StockDetailScreen> {
     });
   }
 
+  Future<void> _openGoogleNews() async {
+    final query = Uri.encodeComponent('$_name ${widget.symbol} stock');
+    final uri = Uri.parse('https://news.google.com/search?q=$query');
+    try {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (_) {}
+  }
+
+  Future<void> _openYahooFinance() async {
+    final uri = Uri.parse('https://finance.yahoo.com/quote/${widget.symbol}');
+    try {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (_) {}
+  }
+
   Future<void> _openWebsite() async {
     final uri = Uri.parse(
-      'https://roxanaram.github.io/stock-market-final/market.html',
+      'https://roudiasmar2006.github.io/stockscope-website-mobileapp/market.html',
     );
-    if (await canLaunchUrl(uri)) {
+    try {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
-    }
-  }
-
-  Future<void> _openCompanyNews() async {
-    final query = Uri.encodeComponent('$_name ${widget.symbol} stock news');
-    final uri = Uri.parse('https://news.google.com/search?q=$query');
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    }
-  }
-
-  Future<void> _openMarketProfile() async {
-    final uri = Uri.parse('https://finance.yahoo.com/quote/${widget.symbol}');
-    if (await canLaunchUrl(uri)) {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (e) {
+      try {
+        await launchUrl(uri, mode: LaunchMode.platformDefault);
+      } catch (_) {}
     }
   }
 
@@ -376,32 +380,65 @@ class _StockDetailScreenState extends State<StockDetailScreen> {
 
                   const SizedBox(height: 20),
 
+                  // Related News
                   const Text('Related News',
                       style: TextStyle(
                           color: Color(0xFFF8FAFC),
                           fontSize: 16,
                           fontWeight: FontWeight.bold)),
                   const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: _openCompanyNews,
-                          icon: const Icon(Icons.article),
-                          label: const Text('Company News'),
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF142238),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: Colors.white.withOpacity(0.12)),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Latest news for $_name (${widget.symbol})',
+                            style: const TextStyle(
+                                color: Color(0xFFAAB6C8), fontSize: 13)),
+                        const SizedBox(height: 12),
+                        InkWell(
+                          onTap: _openGoogleNews,
+                          child: Row(
+                            children: [
+                              const Icon(Icons.article,
+                                  color: Color(0xFF4CC9F0), size: 20),
+                              const SizedBox(width: 10),
+                              const Expanded(
+                                child: Text('Search Google News',
+                                    style: TextStyle(
+                                        color: Color(0xFFF8FAFC), fontSize: 14)),
+                              ),
+                              const Icon(Icons.open_in_new,
+                                  color: Color(0xFFAAB6C8), size: 16),
+                            ],
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: _openMarketProfile,
-                          icon: const Icon(Icons.public),
-                          label: const Text('Market Profile'),
+                        const Divider(color: Colors.white12, height: 24),
+                        InkWell(
+                          onTap: _openYahooFinance,
+                          child: Row(
+                            children: [
+                              const Icon(Icons.trending_up,
+                                  color: Color(0xFF4CC9F0), size: 20),
+                              const SizedBox(width: 10),
+                              const Expanded(
+                                child: Text('View on Yahoo Finance',
+                                    style: TextStyle(
+                                        color: Color(0xFFF8FAFC), fontSize: 14)),
+                              ),
+                              const Icon(Icons.open_in_new,
+                                  color: Color(0xFFAAB6C8), size: 16),
+                            ],
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-
 
                   const SizedBox(height: 20),
 
@@ -445,3 +482,7 @@ class _StockDetailScreenState extends State<StockDetailScreen> {
     );
   }
 }
+
+
+
+

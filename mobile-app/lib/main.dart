@@ -1,17 +1,25 @@
 ﻿import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
+import 'services/auth_store.dart';
+import 'services/watchlist_store.dart';
 import 'screens/home_screen.dart';
 import 'screens/market_screen.dart';
 import 'screens/portfolio_screen.dart';
 import 'screens/pro_screen.dart';
+import 'screens/profile_screen.dart';
 import 'screens/login_screen.dart';
 
-void main() {
-  runApp(const StockScopeApp());
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await AuthStore.instance.init();
+  await WatchlistStore.instance.init();
+  final loggedIn = await AuthStore.instance.isLoggedIn();
+  runApp(StockScopeApp(loggedIn: loggedIn));
 }
 
 class StockScopeApp extends StatelessWidget {
-  const StockScopeApp({super.key});
+  final bool loggedIn;
+  const StockScopeApp({super.key, required this.loggedIn});
 
   @override
   Widget build(BuildContext context) {
@@ -38,7 +46,7 @@ class StockScopeApp extends StatelessWidget {
           unselectedItemColor: Color(0xFFAAB6C8),
         ),
       ),
-      home: const MainShell(),
+      home: loggedIn ? const MainShell() : const LoginScreen(),
     );
   }
 }
@@ -73,7 +81,7 @@ class _MainShellState extends State<MainShell> {
     MarketScreen(),
     PortfolioScreen(),
     ProScreen(),
-    LoginScreen(),
+    ProfileScreen(),
   ];
 
   @override
@@ -89,10 +97,9 @@ class _MainShellState extends State<MainShell> {
           BottomNavigationBarItem(icon: Icon(Icons.bar_chart), label: 'Market'),
           BottomNavigationBarItem(icon: Icon(Icons.pie_chart), label: 'Portfolio'),
           BottomNavigationBarItem(icon: Icon(Icons.star), label: 'Pro'),
-          BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Login'),
+          BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Profile'),
         ],
       ),
     );
   }
 }
-

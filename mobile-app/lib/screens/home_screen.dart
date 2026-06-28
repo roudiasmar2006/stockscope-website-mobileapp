@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../services/stock_service.dart';
 import '../services/location_service.dart';
@@ -58,10 +58,23 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _openWebsite() async {
     final uri = Uri.parse(
-      'https://roxanaram.github.io/stock-market-final/index.html',
+      'https://roudiasmar2006.github.io/stockscope-website-mobileapp/index.html',
     );
-    if (await canLaunchUrl(uri)) {
+    try {
       await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (e) {
+      try {
+        await launchUrl(uri, mode: LaunchMode.platformDefault);
+      } catch (e2) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Could not open browser: $e2'),
+              backgroundColor: const Color(0xFFFF5C5C),
+            ),
+          );
+        }
+      }
     }
   }
 
@@ -132,21 +145,6 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: double.infinity,
-                height: 120,
-                margin: const EdgeInsets.only(bottom: 18),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF142238),
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: Colors.white.withOpacity(0.12)),
-                ),
-                child: Image.asset(
-                  'assets/images/stockscope_logo.png',
-                  fit: BoxFit.contain,
-                ),
-              ),
-
               // Country selector
               Container(
                 width: double.infinity,
@@ -343,3 +341,5 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 }
+
+

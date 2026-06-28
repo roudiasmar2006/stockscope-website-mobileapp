@@ -1,4 +1,4 @@
-import 'dart:convert';
+﻿import 'dart:convert';
 import 'dart:math';
 import 'package:http/http.dart' as http;
 
@@ -154,49 +154,14 @@ class StockService {
     return today;
   }
 
-  Future<List<Map<String, dynamic>>> _mergeLiveQuotes(
-      List<Map<String, dynamic>> snapshots) async {
-    final symbols = snapshots
-        .map((s) => (s['symbol'] ?? '').toString())
-        .where((symbol) => symbol.isNotEmpty)
-        .toList();
-
-    final liveQuotes = await fetchLiveEod(symbols);
-    if (liveQuotes.isEmpty) return snapshots;
-
-    final liveBySymbol = <String, Map<String, dynamic>>{};
-    for (final quote in liveQuotes) {
-      final symbol = (quote['symbol'] ?? '').toString();
-      if (symbol.isNotEmpty) liveBySymbol[symbol] = quote;
-    }
-
-    return snapshots.map((snapshot) {
-      final symbol = (snapshot['symbol'] ?? '').toString();
-      final quote = liveBySymbol[symbol];
-      if (quote == null) return snapshot;
-
-      final updated = Map<String, dynamic>.from(snapshot);
-      updated['open'] = (quote['open'] ?? updated['open']);
-      updated['close'] = (quote['close'] ?? quote['adj_close'] ?? updated['close']);
-      updated['high'] = (quote['high'] ?? updated['high']);
-      updated['low'] = (quote['low'] ?? updated['low']);
-      updated['volume'] = (quote['volume'] ?? updated['volume']);
-      updated['date'] = (quote['date'] ?? updated['date']);
-      return updated;
-    }).toList();
-  }
-
-
   Future<List<Map<String, dynamic>>> getStocksForCountry(String country) async {
     final cat = _catalogFor(country);
     final use = cat.isEmpty ? _catalogFor('United States') : cat;
-    final snapshots = use.map((e) => _snapshot(e['symbol'] as String)).toList();
-    return _mergeLiveQuotes(snapshots);
+    return use.map((e) => _snapshot(e['symbol'] as String)).toList();
   }
 
   Future<List<Map<String, dynamic>>> getAllStocks() async {
-    final snapshots = catalog.map((e) => _snapshot(e['symbol'] as String)).toList();
-    return _mergeLiveQuotes(snapshots);
+    return catalog.map((e) => _snapshot(e['symbol'] as String)).toList();
   }
 
   Future<List<Map<String, dynamic>>> search(String query) async {
@@ -208,14 +173,12 @@ class StockService {
           (s['country'] as String).toLowerCase().contains(q) ||
           (s['exchange'] as String).toLowerCase().contains(q);
     }).toList();
-    final snapshots = matches.map((e) => _snapshot(e['symbol'] as String)).toList();
-    return _mergeLiveQuotes(snapshots);
+    return matches.map((e) => _snapshot(e['symbol'] as String)).toList();
   }
 
   Future<List<Map<String, dynamic>>> getLatestForSymbols(
       List<String> symbols) async {
-    final snapshots = symbols.map((s) => _snapshot(s)).toList();
-    return _mergeLiveQuotes(snapshots);
+    return symbols.map((s) => _snapshot(s)).toList();
   }
 
   Future<List<Map<String, dynamic>>> getStockHistory(String symbol) async {
