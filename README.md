@@ -1,6 +1,6 @@
-# StockScope
+﻿# StockScope
 
-https://roxanaram.github.io/stock-market-app/
+https://roudiasmar2006.github.io/stockscope-website-mobileapp/
 
 A responsive stock market application with a web version and a Flutter mobile app.  
 The project allows users to explore stocks, view market data, check company details, manage a watchlist, switch currencies, and use location-based market filtering.
@@ -10,6 +10,17 @@ The project allows users to explore stocks, view market data, check company deta
 ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
 ![Chart.js](https://img.shields.io/badge/Chart.js-FF6384?style=for-the-badge&logo=chartdotjs&logoColor=white)
 ![Flutter](https://img.shields.io/badge/Flutter-02569B?style=for-the-badge&logo=flutter&logoColor=white)
+
+---
+
+## Team
+
+This project was developed as the final project for the Frontend Programming course at the University of Europe for Applied Sciences by:
+
+- **Roxana**
+- **Zein**
+- **Roudi**
+- **Tanvi**
 
 ---
 
@@ -31,7 +42,7 @@ The application is designed to help users:
 - add and remove stocks from a watchlist;
 - use location-based market filtering;
 - access a Pro subscription page;
-- register and sign in through a frontend authentication simulation.
+- register and sign in, with session persistence and a profile page.
 
 ---
 
@@ -57,9 +68,9 @@ Each stock has a detail page with:
 - daily movement;
 - market and country information;
 - key information section;
-- interactive Chart.js chart;
+- interactive chart;
 - range buttons for 1 Day, 1 Month, 3 Months, and 1 Year;
-- related external news links;
+- related external news links (Google News and Yahoo Finance);
 - add/remove watchlist action.
 
 ### Watchlist / Portfolio
@@ -74,6 +85,8 @@ The portfolio page displays:
 - portfolio summary;
 - remove action for each item.
 
+On the mobile app, the watchlist is saved on the device so it persists across sessions.
+
 ### Currency Switching
 
 The app supports switching between several currencies, including:
@@ -87,28 +100,26 @@ The app supports switching between several currencies, including:
 ### Location-Based Market Filtering
 
 The web app includes a location button that uses browser geolocation.  
-If location access is allowed, the app suggests a relevant market based on the detected country.  
+The mobile app requests location permission and uses the device GPS to automatically detect the country, with a manual country selector as a fallback.  
 If location access is denied or unavailable, the app continues working with default market data.
 
-### Login and Registration
+### Login, Registration, and Profile
 
-The login page is implemented as a frontend authentication simulation.
+The login page validates user input and provides clear error messages.
 
 The registration form validates:
 
 - full name;
 - email format;
-- password strength;
-- password confirmation.
+- password strength.
 
-Password rules:
+On the mobile app:
 
-- at least 8 characters;
-- at least one uppercase letter;
-- at least one lowercase letter;
-- at least one number.
+- registered users and the active session are stored on the device;
+- once logged in, the app opens directly to the home page on the next launch;
+- a profile page displays account information and a sign-out option.
 
-Since the project does not use a backend database, registered users are stored in browser storage for the demo.
+Since the project does not use a backend database, registered users are stored locally for the demo.
 
 ### Pro Page
 
@@ -125,7 +136,7 @@ The Pro page includes:
 
 ## Pages
 
-The web application contains the following pages:
+### Web Application
 
 | Page | File | Description |
 |---|---|---|
@@ -135,6 +146,22 @@ The web application contains the following pages:
 | Portfolio | `portfolio.html` | Watchlist and portfolio summary |
 | Pro | `pro.html` | Subscription plan page |
 | Login | `login.html` | Registration and sign-in page |
+
+### Mobile Application
+
+The Flutter app contains the following screens:
+
+| Screen | Description |
+|---|---|
+| Home | Market snapshot with country and currency selection |
+| Market | Stock search, news, and stock list |
+| Stock Detail | Company chart, key information, and related news |
+| Portfolio | Watchlist with add/remove and currency switching |
+| Pro | Subscription plan page |
+| Login | Registration and secure sign-in with validation |
+| Profile | Account information and sign out |
+
+The mobile app also has a unique launcher icon and a consistent dark theme matching the web app.
 
 ---
 
@@ -159,13 +186,14 @@ The web application contains the following pages:
 - Geocoding package
 - fl_chart package
 - url_launcher package
+- shared_preferences package
 
 ---
 
 ## Project Structure
 
 ```text
-stock-market-final/
+stockscope-website-mobileapp/
 │
 ├── index.html
 ├── market.html
@@ -196,38 +224,25 @@ stock-market-final/
     ├── lib/
     ├── test/
     ├── web/
-    ├── pubspec.yaml
-    └── README.md
-````
+    ├── assets/
+    └── pubspec.yaml
+```
 
 ---
 
 ## How to Run the Web App Locally
 
 1. Open the project folder in VS Code.
-
 2. Install the Live Server extension if it is not installed.
-
 3. Open `index.html`.
-
-4. Right-click and select:
-
-```text
-Open with Live Server
-```
-
+4. Right-click and select **Open with Live Server**.
 5. The website will open in the browser.
 
 ---
 
 ## How to Run the Flutter App
 
-1. Open the mobile app folder:
-
-```text
-mobile-app/
-```
-
+1. Open the mobile app folder `mobile-app/`.
 2. Install Flutter dependencies:
 
 ```bash
@@ -244,9 +259,9 @@ flutter run
 
 ## GitHub Pages Deployment
 
-The web app can be deployed through GitHub Pages.
+The web app is deployed through GitHub Pages.
 
-Recommended settings:
+Settings:
 
 ```text
 Source: Deploy from a branch
@@ -254,18 +269,13 @@ Branch: main
 Folder: /root
 ```
 
-After deployment, the website will be available as a public GitHub Pages link.
+After deployment, the website is available as a public GitHub Pages link.
 
 ---
 
 ## Notes
 
-This project is frontend-focused.
-The login system is a frontend simulation and does not use a backend database.
-Stock data is handled with API-based logic and stable fallback data to keep the demo reliable.
+This project is frontend-focused.  
+The login system is a frontend simulation and does not use a backend database.  
+Stock data is handled with API-based logic and stable fallback data to keep the demo reliable.  
 The application is designed to remain usable even if external API limits or network issues occur.
-
-
-
-```
-```
