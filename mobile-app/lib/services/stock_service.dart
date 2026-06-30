@@ -3,7 +3,7 @@ import 'dart:math';
 import 'package:http/http.dart' as http;
 
 class StockService {
-  final String apiKey = 'cedd6a25525aa1eba28608b29d746b6b';
+  final String apiKey = '504ddb7fcdd66d57d6892f3070a562da';
 
   // Master catalog: 57 stocks across 8 countries
   static final List<Map<String, dynamic>> catalog = [
@@ -82,6 +82,8 @@ class StockService {
   ];
 
   final Map<String, List<Map<String, dynamic>>> _historyCache = {};
+  final Map<String, Map<String, dynamic>> _liveCache = {};
+  bool _liveTried = false;
 
   List<String> getCountries() {
     final set = <String>{};
@@ -143,21 +145,17 @@ class StockService {
     return reversed;
   }
 
-  // Snapshot with live-style movement so refresh shows change
+  // Snapshot returns the stable latest close price (consistent everywhere)
   Map<String, dynamic> _snapshot(String symbol) {
     final h = _history(symbol);
-    final today = Map<String, dynamic>.from(h.first);
-    final t = DateTime.now().minute + DateTime.now().second / 60.0;
-    final jitter = sin(t / 60.0 * 2 * pi + (symbol.hashCode % 7)) * 0.004;
-    final close = (today['close'] as num).toDouble() * (1 + jitter);
-    today['close'] = double.parse(close.toStringAsFixed(2));
-    return today;
+    return Map<String, dynamic>.from(h.first);
   }
 
   Future<List<Map<String, dynamic>>> getStocksForCountry(String country) async {
     final cat = _catalogFor(country);
     final use = cat.isEmpty ? _catalogFor('United States') : cat;
-    return use.map((e) => _snapshot(e['symbol'] as String)).toList();
+    final symbols = use.map((e) => e['symbol'] as String).toList();
+    return getLatestForSymbols(symbols);
   }
 
   Future<List<Map<String, dynamic>>> getAllStocks() async {
@@ -178,7 +176,29 @@ class StockService {
 
   Future<List<Map<String, dynamic>>> getLatestForSymbols(
       List<String> symbols) async {
-    return symbols.map((s) => _snapshot(s)).toList();
+    // Fetch any symbols we don't already have cached live data for
+    final missing =
+        symbols.where((s) => !_liveCache.containsKey(s)).toList();
+    if (missing.isNotEmpty) {
+      final live = await fetchLiveEod(missing);
+      for (final item in live) {
+        final sym = item['symbol']?.toString() ?? '';
+        final entry = getCatalogEntry(sym);
+        _liveCache[sym] = {
+          'symbol': sym,
+          'name': entry?['name'] ?? sym,
+          'exchange': item['exchange'] ?? entry?['exchange'] ?? '',
+          'open': (item['open'] ?? 0.0),
+          'close': (item['close'] ?? 0.0),
+          'high': (item['high'] ?? 0.0),
+          'low': (item['low'] ?? 0.0),
+          'volume': (item['volume'] ?? 0),
+          'date': item['date'] ?? '',
+        };
+      }
+    }
+    // Return live where available, simulated fallback otherwise
+    return symbols.map((s) => _liveCache[s] ?? _snapshot(s)).toList();
   }
 
   Future<List<Map<String, dynamic>>> getStockHistory(String symbol) async {
@@ -203,3 +223,11 @@ class StockService {
     return [];
   }
 }
+
+
+
+
+
+
+
+

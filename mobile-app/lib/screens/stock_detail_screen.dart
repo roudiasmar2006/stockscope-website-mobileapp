@@ -111,8 +111,25 @@ class _StockDetailScreenState extends State<StockDetailScreen> {
       _history.isEmpty ? 0 : (_history.first['close'] ?? 0.0).toDouble();
   double get _open =>
       _history.isEmpty ? 0 : (_history.first['open'] ?? 0.0).toDouble();
-  double get _change => _close - _open;
-  double get _changePct => _open != 0 ? (_change / _open) * 100 : 0.0;
+  // Change derives from the chart's visible window so color matches the slope
+  double get _rangeStartPrice {
+    final f = _filtered;
+    if (f.isEmpty) return _open;
+    return (f.first['close'] ?? 0.0).toDouble();
+  }
+
+  double get _rangeEndPrice {
+    final f = _filtered;
+    if (f.isEmpty) return _close;
+    return (f.last['close'] ?? 0.0).toDouble();
+  }
+
+  double get _change => _rangeEndPrice - _rangeStartPrice;
+
+  double get _changePct {
+    final start = _rangeStartPrice;
+    return start != 0 ? (_change / start) * 100 : 0.0;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -489,6 +506,8 @@ class _StockDetailScreenState extends State<StockDetailScreen> {
     );
   }
 }
+
+
 
 
 
